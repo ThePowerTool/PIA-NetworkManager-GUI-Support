@@ -17,6 +17,7 @@ fi
 
 if [ ! -f "$CRED_FILE" ]; then
     echo "ERROR: Credential file not found at $CRED_FILE (expected line 1: user, line 2: pass)."
+    echo "See Prerequiesites: 5."
     exit 1
 fi
 

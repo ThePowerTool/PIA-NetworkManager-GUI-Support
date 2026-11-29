@@ -2,6 +2,11 @@
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/PIA-OC.conf"
 set -u
 
+# Silent Shadowsocks TCP :443 Connection Drop
+# default: false - true enables logging
+LOG_SS_DROPS=false
+SS_DROP_LOG="/var/log/pia-ss-drops.log"
+
 V6_DATA="${SCRIPT_DIR}/pia-v6-servers.dat"
 PROXY_BINARY="/root/.cargo/bin/sslocal"
 SS_CONFIG="${SCRIPT_DIR}/NM-PIA-OC.json"
@@ -78,11 +83,17 @@ if [ ! -f "$PROXY_BINARY" ]; then
     exit 1
 fi
 
-nohup "$PROXY_BINARY" \
+SS_VERBOSE_FLAG=()
+if [ "$LOG_SS_DROPS" = true ]; then
+    SS_VERBOSE_FLAG=(-v)
+fi
+
+nohup "$PROXY_BINARY" "${SS_VERBOSE_FLAG[@]}" \
     -s "${SS_SERVER_IP}:${SS_SERVER_PORT}" \
     -b "127.0.0.1:1080" \
     -k "$SS_PASSWORD" \
     -m "$SS_METHOD" >/var/log/sslocal-pia.log 2>&1 &
+
 sleep 2
 
 if ! ss -tln | grep -q ":1080 "; then
@@ -170,6 +181,18 @@ VPN_LOC=$(echo "$TRACE_OUT" | awk -F= '/^loc=/ {print $2}')
 TUN_IP=$(ip -4 -o addr show dev tun0 | awk '{print $4}')
 CIPHER_USED=$(grep "Data Channel:" /var/log/openvpn-pia.log | tail -n 1 | sed -E "s/.*Data Channel: //; s/'//g")
 [ -z "$CIPHER_USED" ] && CIPHER_USED="cipher unknown"
+
+# check flag for logging Silent Shadowsocks TCP :443 Connection Drop 
+if [ "$LOG_SS_DROPS" = true ]; then
+    (
+        tail -n 0 -F /var/log/openvpn-pia.log 2>/dev/null | while IFS= read -r line; do
+            if [[ "$line" == *"Inactivity timeout (--ping-restart)"* ]] || [[ "$line" == *"Connection reset, restarting"* ]]; then
+                echo "$(date -Iseconds) | Silent SS/TCP:443 Drop Detected | Bridge: $BRIDGE_TAG ($SS_SERVER_IP) | Exit: $ACTIVE_EXIT_HOST | Event: $line" >> "$SS_DROP_LOG"
+                tail -n 5 /var/log/sslocal-pia.log 2>/dev/null | sed 's/^/    [sslocal] /' >> "$SS_DROP_LOG"
+            fi
+        done
+    ) >/dev/null 2>&1 &
+fi
 
 echo "SUCCESS: The obfuscated tunnel is active, stable, and online!"
 echo "  Active Exit    : $ACTIVE_EXIT_HOST"

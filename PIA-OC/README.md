@@ -47,6 +47,8 @@ Provides two-hop VPN traffic obfuscation for Private Internet Access (PIA) on Li
 * **`NM-PIA-OC.json`** — `shadowsocks-rust` configuration defining 10 PIA Shadowsocks entry bridges (local ports `1080`–`1089`).
 * **`PIA-OC-Template.ovpn`** — Base OpenVPN TCP template (`AEAD` `data-ciphers`, `verb 3`, `route-noexec`) rendered dynamically at runtime into `/tmp/PIA-OC-active.ovpn`.
 * **`NM-deploy-PIA-OC-profiles.sh`** — Reads `/root/.pia-auth` and generates isolated `O-PIA-*` `.nmconnection` files inside `O-PIA-NMprofiles/` without loading them into NetworkManager/GNOME.
+* **`diagnose-OC.sh`** — Layered live troubleshooting script (routing table, interface drop counters, active TCP sockets, underlay bridge reachability, in-tunnel ping/HTTPS/DNS checks, and recent daemon/NetworkManager logs) for isolating stalled connections before disconnecting.
+* **`extras/`** — Optional device-agnostic NetworkManager link-recovery dispatcher (`99-pia-oc-route`) and hardware-specific troubleshooting notes (`extras/README.md`).
 
 ---
 
@@ -63,7 +65,7 @@ Run all commands from inside the `PIA-OC/` directory as `root` (or with `sudo`):
    ./list-PIA-OC-options.sh
    ./list-PIA-OC-options.sh --pf uk
    ```
-3. **Connect using default route (`Seattle` bridge $\rightarrow$ `czech` exit):**
+3. **Connect using default route (`Seattle` bridge → `czech` exit):**
    ```bash
    sudo ./OpenVPN-OC-up.sh
    ```
@@ -93,4 +95,5 @@ Run all commands from inside the `PIA-OC/` directory as `root` (or with `sudo`):
 | `/var/log/openvpn-pia.log` | Active OpenVPN daemon log |
 | `/var/log/sslocal-pia.log` | Active `shadowsocks-rust` (`sslocal`) daemon log |
 | `/tmp/PIA-OC-active.ovpn` | Temporary runtime OpenVPN profile (deleted automatically on disconnect) |
+| `/var/log/pia-ss-drops.log` | Optional (default: disabled) log of silent Shadowsocks TCP `:443` drops & keepalive restarts (enable by setting `LOG_SS_DROPS=true` at the top of `OpenVPN-OC-up.sh`) |
 

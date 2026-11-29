@@ -14,9 +14,11 @@ fi
 
 pkill openvpn 2>/dev/null
 pkill sslocal 2>/dev/null
+pkill -f "pia-ss-drops" 2>/dev/null
 sleep 1
 pkill -9 openvpn 2>/dev/null
 pkill -9 sslocal 2>/dev/null
+pkill -f "pia-ss-drops" 2>/dev/null
 
 ip route del 0.0.0.0/1 2>/dev/null
 ip route del 128.0.0.0/1 2>/dev/null

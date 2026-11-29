@@ -1,6 +1,6 @@
 #!/bin/bash
 echo "get_region_and_token_NM_GUI.sh"
-echo "Version 1.3"
+echo "Version 1.4"
 #
 # Important Note:
 #   This code is not intended for use by anyone.
@@ -20,7 +20,7 @@ echo "Version 1.3"
 # - Must be launched as root
 # - Must be launched from the directory containing ca.rsa.4096.crt and port_forwarding.sh
 # - /var/log/pia-v6-at-install.dat must exist (created by pia_NM_profiles_install.sh)
-# - Optional ./.pia-credentials (2 lines: line 1 = username, line 2 = password)
+# - Optional /root/.pia-auth (2 lines: line 1 = username, line 2 = password)
 
 # Only allow script to run as root
 if [ "$(id -u)" -ne 0 ]; then
@@ -50,13 +50,13 @@ if [[ ! -f ./ca.rsa.4096.crt || ! -f ./port_forwarding.sh ]]; then
   exit 1
 fi
 
-# Check for ./.pia-credentials. If found, load username and password
-if [[ -f ./.pia-credentials ]]; then
-  chmod 600 ./.pia-credentials 2>/dev/null
-  mapfile -t creds < ./.pia-credentials
+# Check for /root/.pia-auth. If found, load username and password
+if [[ -f /root/.pia-auth ]]; then
+  chmod 600 /root/.pia-auth 2>/dev/null
+  mapfile -t creds < /root/.pia-auth
   PIA_USER="${creds[0]}"
   PIA_PASS="${creds[1]}"
-  echo ".pia-credentials found (loaded credentials for user: $PIA_USER)"
+  echo "/root/.pia-auth found (loaded credentials for user: $PIA_USER)"
 fi
 
 # Get username & password

@@ -1,0 +1,17 @@
+#!/bin/bash
+IFACE="$1"
+ACTION="$2"
+
+# Whenever a physical interface comes up or renews DHCP while sslocal + tun0 are active,
+# re-pin the active Shadowsocks bridge IP so outbound proxy traffic never loops into tun0.
+if [ "$IFACE" != "tun0" ] && [[ "$ACTION" =~ ^(up|dhcp4-change)$ ]]; then
+    if ip link show dev tun0 >/dev/null 2>&1 && pgrep -x sslocal >/dev/null 2>&1; then
+        BRIDGE_IP=$(pgrep -xa sslocal | sed -nE 's/.*-s ([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+):.*/\1/p' | head -n 1)
+        GW=$(ip route show default dev "$IFACE" | awk '{print $3}' | head -n 1)
+        if [ -n "$BRIDGE_IP" ] && [ -n "$GW" ]; then
+            ip route replace "${BRIDGE_IP}/32" via "$GW" dev "$IFACE"
+            resolvectl dns tun0 10.0.0.243 2>/dev/null
+            resolvectl domain tun0 "~." 2>/dev/null
+        fi
+    fi
+fi

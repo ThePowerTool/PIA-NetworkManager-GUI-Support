@@ -5,23 +5,31 @@ This repository provides Private Internet Access (PIA) Linux users with NetworkM
 If you do not require port forwarding, simply run `pia_NM_profiles_install.sh` (selecting `n` for port forwarding) and connect using your desktop NetworkManager GUI.
 
 ## PIA Obfuscation Support (Shadowsocks)
-  If you're tired of websites blocking VPN traffic!
+  If you're choosing additional privacy and to avoid blocked, and/or throttled, VPN traffic!
   Note: While this disguises VPN traffic, it doesn't prevent IP tracking by
         cloud security services.  Switching exit-points can leave you with an
         undocumented (not-yet-tracked) public IP.
 
-Support for PIA Obfuscation has been added under ./PIA-OC.  NetworkManager and GNOME do not, at this time, include support for integration into the graphical environment.  This support is made available via CL-only.  See [./PIA-OC/README.md](./PIA-OC/README.md) for additional information
+Support for PIA Obfuscation has been added under ./PIA-OC.  NetworkManager and GNOME do not, at this time, include support for integration into the graphical environment.  This support is made available via CL-only.  See [./PIA-OC/README.md](./PIA-OC/README.md) for additional information.
 
 ---
 
 ## Repository Files
 
-* **`pia_NM_profiles_install.sh`** (`v1.1`) — Downloads PIA's `v6` server list, OpenVPN CA certificates, and Next-Gen port-forwarding CA certificate, and installs `.nmconnection` OpenVPN profiles into `/etc/NetworkManager/system-connections/`.
-* **`get_region_and_token_NM_GUI.sh`** (`v1.3`) — Detects your active `PIApf-*` NetworkManager VPN connection, requests an authentication token from PIA's API (`/api/client/v2/token`), and automatically launches `port_forwarding.sh`.
+* **`pia_NM_profiles_install.sh`** (`v1.2`) — Downloads PIA's `v6` server list, OpenVPN CA certificates, and Next-Gen port-forwarding CA certificate, and installs `.nmconnection` OpenVPN profiles into `/etc/NetworkManager/system-connections/`.
+* **`get_region_and_token_NM_GUI.sh`** (`v1.4`) — Detects your active `PIApf-*` NetworkManager VPN connection, requests an authentication token from PIA's API (`/api/client/v2/token`), and automatically launches `port_forwarding.sh`.
 * **`port_forwarding.sh`** (`v1.3`) — Requests a port-forwarding signature (`getSignature`) from the VPN gateway, binds the assigned port (`bindPort`), and keeps it alive every 15 minutes. It also prints the manual CLI command to re-run `port_forwarding.sh` directly if needed.
 * **`ca.rsa.4096.crt`** — PIA's Next-Gen root CA certificate downloaded automatically by `pia_NM_profiles_install.sh` from PIA's official `pia-foss/manual-connections` repository. Used locally by `port_forwarding.sh` to verify TLS connections to the VPN gateway (`:19999`). *(Separate from the OpenVPN CA certificates saved to `/etc/openvpn/pia-ca.rsa.*.crt`.)*
 * **`/var/log/pia-v6-at-install.dat`** — Static snapshot of PIA's `v6` server JSON saved during profile installation so `get_region_and_token_NM_GUI.sh` can match your installed profile to its server metadata.
-* **`.pia-credentials`** *(optional)* — Manually created 2-line plain-text file containing your PIA username on line 1 and password on line 2 (no quotes or extra spaces). The scripts automatically enforce `chmod 600` on this file when detected.
+* **`/root/.pia-auth`** *(optional)* — Manually created 2-line plain-text file owned by `root` (`chmod 600 /root/.pia-auth`) containing **only** your PIA username on line 1 and your PIA password on line 2 (no labels, quotes, or extra blank lines):
+  ```text
+  p1234567
+  your_pia_password
+  ```
+  * Quick setup command:
+    ```bash
+    sudo bash -c 'printf "p1234567\nyour_pia_password\n" > /root/.pia-auth && chmod 600 /root/.pia-auth'
+    ```
 * **`README.md`** — This documentation file.
 
 ---
@@ -94,12 +102,21 @@ Leave the terminal running (or run it inside `tmux` / `screen`) so `port_forward
 
 ## Version History
 
-* Moved from "ReleaseNotes-C.txt" to README.md for all continuing version history.
+### 2026-11-29 20:36 GMT
+* **`v2.0.1` — Credential Standardization & `PIA-OC` Resilience Updates**
+  * Removed all references to `./.pia-credentials` and standardized optional credential loading strictly on `/root/.pia-auth` (`chmod 600`) across `pia_NM_profiles_install.sh` (`v1.2`) and `get_region_and_token_NM_GUI.sh` (`v1.4`).
+  * **Security Notice:** Please manually delete any existing `git/PIA-NetworkManager-GUI-Support/.pia-credentials` (or `./.pia-credentials`) file from your working directory—it will not be automatically deleted.
+  * **`PIA-OC` Toolkit (`./PIA-OC/`):** Added `keepalive 10 30` to `PIA-OC-Template.ovpn` for automatic recovery from silent upstream TCP `:443` stalls, optional `LOG_SS_DROPS` logging in `OpenVPN-OC-up.sh`, `diagnose-OC.sh` for live layered troubleshooting, and `./PIA-OC/extras/` (`99-pia-oc-route` link-recovery dispatcher + hardware troubleshooting notes).
+* **`v2.0.0` — Added `PIA-OC` OpenVPN-over-Shadowsocks Obfuscation Toolkit**
+  * Added standalone CLI obfuscation scripts, configuration templates, and documentation under `./PIA-OC/`.
+
+### 2026-11-21 00:59 GMT
+* Migrated continuing version history from `ReleaseNotes-C.txt` into `README.md`.
 * **`pia_NM_profiles_install.sh` (`v1.1`)**
   * Updated server list endpoint from `v5` to `v6` (`pia-v6-at-install.dat`) and filtered out offline regions.
   * Downloaded PIA's Next-Gen `ca.rsa.4096.crt` from `pia-foss/manual-connections` for port forwarding while keeping OpenVPN CA certificates separate under `/etc/openvpn/`.
   * Generated modern `.nmconnection` profile files with scoped prefix cleanup (`PIA-*` vs. `PIApf-*`) so both profile sets can coexist.
-  * Added runtime dependency checks (`curl`, `jq`, `nmcli`, `uuidgen`), enforced `chmod 600` on `.pia-credentials`, and removed plain-text password echoing.
+  * Added runtime dependency checks (`curl`, `jq`, `nmcli`, `uuidgen`), enforced `chmod 600` on credentials, and removed plain-text password echoing.
 * **`get_region_and_token_NM_GUI.sh` (`v1.3`)**
   * Switched token authentication to PIA's `POST /api/client/v2/token` endpoint for reliable token generation across all regions.
   * Updated snapshot lookup to `/var/log/pia-v6-at-install.dat` with slash-sanitized region matching.

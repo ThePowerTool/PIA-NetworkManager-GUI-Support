@@ -1,6 +1,6 @@
 #!/bin/bash
 echo "./pia_NM_profiles_install.sh"
-echo "Version 1.1"
+echo "Version 1.2"
 #
 # Install OpenVPN profiles in NetworkManager for PIA and
 # prepare for subsequent port-forwarding requests
@@ -18,7 +18,7 @@ echo "Version 1.1"
 #       - getSignature requires static data provided by this script
 #         via /var/log/pia-v6-at-install.dat
 #
-# Support for ./.pia-credentials is provided. If used, .pia-credentials
+# Support for /root/.pia-auth is provided. If used, /root/.pia-auth
 # must be created with only 2 lines:
 #   Line 1: PIA username (e.g., p1234567)
 #   Line 2: PIA password
@@ -41,13 +41,13 @@ for cmd in curl jq nmcli uuidgen; do
     fi
 done
 
-# Check for ./.pia-credentials. If found, load username and password
-if [[ -f ./.pia-credentials ]]; then
-    chmod 600 ./.pia-credentials 2>/dev/null
-    mapfile -t creds < ./.pia-credentials
+# Check for /root/.pia-auth. If found, load username and password
+if [[ -f /root/.pia-auth ]]; then
+    chmod 600 /root/.pia-auth 2>/dev/null
+    mapfile -t creds < /root/.pia-auth
     PIA_USER="${creds[0]}"
     PIA_PASS="${creds[1]}"
-    echo ".pia-credentials found (loaded credentials for user: $PIA_USER)"
+    echo "/root/.pia-auth found (loaded credentials for user: $PIA_USER)"
 fi
 
 # Get username & password if not loaded from file
